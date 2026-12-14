@@ -8,7 +8,7 @@
 
 | 단계 | 내용 | 스펙 · 근거 |
 |---|---|---|
-| S1 카메라 판별 | 패킷 내용을 풀지 않고 802.11 프레임의 시각 · 길이 · 방향 · 무선 능력 정보만으로 카메라를 고른다 | [`001-camera-classifier`](specs/001-camera-classifier/spec.md) · [`eval/PUBLIC_LODO_RESULTS_20261125.md`](eval/PUBLIC_LODO_RESULTS_20261125.md) |
+| S1 카메라 판별 | 패킷 내용을 풀지 않고 802.11 프레임의 시각 · 길이 · 방향 · 무선 능력 정보만으로 카메라를 고른다 | [`001-camera-classifier`](specs/001-camera-classifier/spec.md) · [`evaluation/공개_데이터_카메라_판별_기준선_2026-11-25.md`](evaluation/공개_데이터_카메라_판별_기준선_2026-11-25.md) |
 | S2 위상 기준 맞추기 | 두 수신 단자의 비율로 패킷마다 달라지는 위상 오차를 지우고, 앵커로 부호를 되찾고, 어느 행이 기준 체인인지 가른다 | [`002-map-aware-direction`](specs/002-map-aware-direction/spec.md) |
 | S3 간섭 보정 | 16소자 고리 + 기준 안테나의 보정표를 한 번 만들어 적용한다 | 같은 스펙 |
 | S4 지도 반영 추정 | 자리마다 방 지도(벽 · 천장 · 바닥 반사)를 넣은 3차원 우도 지도(높이 16층, 두 편파)를 만들고 여러 자리의 지도를 합친다. 방향은 합친 위치를 가장 믿을 만한 자리에서 본 "융합 방향"(수평 · 수직)으로 낸다. 수신기 자세는 폰 AR 값을 받는다 | 같은 스펙 |
@@ -20,9 +20,9 @@
 
 ## 코드
 
-- `model/passive_l2.py`: 프레임 메타 정보에서 뽑는 25개 특징과 규칙 · 로지스틱 회귀 · 얕은 경사 부스팅 · 작은 신경망 분류기
-- `eval/public_lodo_baseline.py`: 공개 실측 캡처(UNSW IoT Traces · Deakin IoT)로 기기 단위로 나눠 평가하는 기준선
-- 방향 · 위치 추정기와 측정 뒤 절차(3차원 · 두 편파 추정기 `eng3d.py`, 융합 방향, 다가가 재기 · 멈춤 규칙)는 지금 시뮬레이션 코드로만 있습니다: [receiver/sim](https://github.com/DeteCam/receiver/blob/main/sim/README.md). 실측 데이터가 생기면 이 저장소로 옮깁니다. 평평한 고리 때의 신뢰도 코드(퍼짐 규칙 · 배운 모델)는 2026-12-13에 receiver 저장소를 정리하며 지웠고 커밋 `f446f4a`에 있습니다. 지금 머리로 다시 정해야 합니다.
+- `model/l2_traffic_features_and_classifiers.py`: 프레임 메타 정보에서 뽑는 25개 특징과 규칙 · 로지스틱 회귀 · 얕은 경사 부스팅 · 작은 신경망 분류기
+- `evaluation/evaluate_public_lodo_baseline.py`: 공개 실측 캡처(UNSW IoT Traces · Deakin IoT)로 기기 단위로 나눠 평가하는 기준선
+- 방향 · 위치 추정기와 측정 뒤 절차(3차원 · 두 편파 추정기 `estimator_engine.py`, 융합 방향, 다가가 재기 · 멈춤 규칙)는 지금 시뮬레이션 코드로만 있습니다: [receiver/simulation](https://github.com/DeteCam/receiver/blob/main/simulation/README.md). 실측 데이터가 생기면 이 저장소로 옮깁니다. 평평한 고리 때의 신뢰도 코드(퍼짐 규칙 · 배운 모델)는 2026-12-13에 receiver 저장소를 정리하며 지웠고 커밋 `f446f4a`에 있습니다. 지금 머리로 다시 정해야 합니다.
 - 설계 설명: [`docs/알고리즘_설계.md`](docs/알고리즘_설계.md) · 데이터 규칙: [`data/README.md`](data/README.md)
 
 ## 목표 (docs AGENTS.md G1~G4)

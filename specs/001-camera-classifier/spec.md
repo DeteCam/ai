@@ -32,9 +32,9 @@
 ## 4. 방법과 현재 사전 검증 상태
 
 1. **단계적 비교 원칙 (AGENTS.md 4장)**: `규칙 기준선` → `로지스틱 회귀` → `얕은 GBDT(HistGBDT-Shallow)` → `소형 신경망(MLP)` 순으로 같은 기기 분리 분할에서 비교해 앞 단계보다 나을 때만 채택한다.
-2. **공개 실측 데이터(UNSW IoT Traces + Deakin IoT) L2 마스킹 사전 기준선 (`eval/PUBLIC_LODO_RESULTS_20261125.md`)**:
+2. **공개 실측 데이터(UNSW IoT Traces + Deakin IoT) L2 마스킹 사전 기준선 (`evaluation/공개_데이터_카메라_판별_기준선_2026-11-25.md`)**:
    - L3/L4 헤더를 모두 가린 25개 수동 L2 특징(방향 무관 비대칭성, 프레임 버스트 재구성, 100 ms FFT GOP 주기성, 1초 연속성)으로 완전 기기 분리(LODO) 평가 수행.
-   - **발견(실패 기록 포함)**: `SmallMLP`는 기기 분리에서 과적합하여 `LogisticRegression` 및 `HistGBDT-Shallow`보다 열세였다. 7종 카메라 통합 활성 스트림 LODO에서 `HistGBDT-Shallow`가 가장 나았으며(상세 수치는 `eval/PUBLIC_LODO_RESULTS_20261125.md`), **최종 G1(95% / 5%) 달성을 위해서는 V5 AX210 실측에서 6~8종 이상 다양한 카메라 모델 확보 + 802.11 PHY 능력 특징(`rateNflag`, 1T1R/2T2R, 20/80 MHz, 허브 짝짓기) 결합이 필수**임을 확인했다.
+   - **발견(실패 기록 포함)**: `SmallMLP`는 기기 분리에서 과적합하여 `LogisticRegression` 및 `HistGBDT-Shallow`보다 열세였다. 7종 카메라 통합 활성 스트림 LODO에서 `HistGBDT-Shallow`가 가장 나았으며(상세 수치는 `evaluation/공개_데이터_카메라_판별_기준선_2026-11-25.md`), **최종 G1(95% / 5%) 달성을 위해서는 V5 AX210 실측에서 6~8종 이상 다양한 카메라 모델 확보 + 802.11 PHY 능력 특징(`rateNflag`, 1T1R/2T2R, 20/80 MHz, 허브 짝짓기) 결합이 필수**임을 확인했다.
 3. **판정이 애매하면** "의심 기기"로 남기고 방향 측정을 진행한다.
 
 ## 5. 범위 밖 및 알려진 취약 구간
