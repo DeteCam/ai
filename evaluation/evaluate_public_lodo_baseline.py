@@ -7,7 +7,7 @@ Strictly obeys ai/AGENTS.md:
   5. Clearly marks results as pre-V2 Ethernet L2-masked proxy (final G1 pass requires real AX210 2.4/5 GHz captures).
 
 Usage:
-  python3 eval/public_lodo_baseline.py --data-root /tmp/detecam_public_data --out eval/results_public_lodo.json
+  python3 evaluation/evaluate_public_lodo_baseline.py --data-root /tmp/detecam_public_data --out evaluation/public_lodo_baseline_results.json
 """
 import argparse
 import csv
@@ -20,7 +20,7 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from model.passive_l2 import FEATURE_NAMES, extract_window_features, make_candidate_models
+from model.l2_traffic_features_and_classifiers import FEATURE_NAMES, extract_window_features, make_candidate_models
 
 
 def _mac_str(b):
@@ -256,7 +256,7 @@ def eval_cross_dataset(X_tr, y_tr, d_tr, X_te, y_te, d_te, max_win_per_dev=250, 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-root", default="/tmp/detecam_public_data")
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_public_lodo.json"))
+    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "public_lodo_baseline_results.json"))
     args = ap.parse_args()
 
     unsw_map = load_unsw_device_map(os.path.join(args.data_root, "unsw", "List_Of_Devices.txt"))

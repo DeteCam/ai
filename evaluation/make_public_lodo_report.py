@@ -1,13 +1,13 @@
-"""Generate Korean public-dataset real-device LODO baseline report from eval/results_public_lodo.json.
+"""Generate Korean public-dataset real-device LODO baseline report from evaluation/public_lodo_baseline_results.json.
 Usage:
-  python3 eval/make_g1_report.py
+  python3 evaluation/make_public_lodo_report.py
 """
 import json
 import os
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-IN_JSON = os.path.join(THIS_DIR, "results_public_lodo.json")
-OUT_MD = os.path.join(THIS_DIR, "PUBLIC_LODO_RESULTS_20261125.md")
+IN_JSON = os.path.join(THIS_DIR, "public_lodo_baseline_results.json")
+OUT_MD = os.path.join(THIS_DIR, "공개_데이터_카메라_판별_기준선_2026-11-25.md")
 
 
 def main():
@@ -82,8 +82,8 @@ def main():
     L.append("```bash")
     L.append("# UNSW IoT Traces (16-09-23, 16-09-24) 및 Deakin IoT (IoT_2023-07-11, IoT_2023-07-12)를 /tmp/detecam_public_data 아래에 배치한 뒤:")
     L.append("cd ai")
-    L.append("OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 eval/public_lodo_baseline.py --data-root /tmp/detecam_public_data --out eval/results_public_lodo.json")
-    L.append("python3 eval/make_g1_report.py")
+    L.append("OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 evaluation/evaluate_public_lodo_baseline.py --data-root /tmp/detecam_public_data --out evaluation/public_lodo_baseline_results.json")
+    L.append("python3 evaluation/make_public_lodo_report.py")
     L.append("```")
 
     with open(OUT_MD, "w", encoding="utf-8") as f:
