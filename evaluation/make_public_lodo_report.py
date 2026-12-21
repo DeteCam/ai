@@ -70,12 +70,54 @@ def main():
             )
         L.append("")
 
+    # Summary numbers are read from the same results file as the tables above, and the summary
+    # always states three things together (device recall, device FPR, cross-dataset transfer)
+    # so that it cannot quote only the favourable value (2026-12-22).
+    act = R["active_stream_ge30KB"]
+    best = "HistGBDT-Shallow"
+    comb = act["combined_lodo"][best]
+    u2d = act["unsw_to_deakin"][best]
+    d2u = act["deakin_to_unsw"][best]
+
+    def pct(v):
+        return f"{v * 100:.1f}%"
+
+    def k_of_n(rate, n):
+        return f"{round(rate * n)}/{n}"
+
+    comb_rec = f"{pct(comb['device_recall'])}({k_of_n(comb['device_recall'], comb['n_cam_devices'])})"
+    comb_fpr = f"{pct(comb['device_fpr'])}({k_of_n(comb['device_fpr'], comb['n_noncam_devices'])})"
+    # Cross-dataset transfer is tested on every device of the other dataset, so its camera count
+    # equals n_cam_devices of that dataset's own LODO entry in the same regime.
+    n_cam_deakin = act["deakin_lodo"][best]["n_cam_devices"]
+    n_cam_unsw = act["unsw_lodo"][best]["n_cam_devices"]
+    u2d_rec = f"{pct(u2d['device_recall'])}({k_of_n(u2d['device_recall'], n_cam_deakin)}, UNSW→Deakin)"
+    d2u_rec = f"{pct(d2u['device_recall'])}({k_of_n(d2u['device_recall'], n_cam_unsw)}, Deakin→UNSW)"
+    xfer_lo, xfer_hi = sorted((u2d["device_recall"], d2u["device_recall"]))
+
     L.append("## 3. 핵심 시사점 (실제 데이터에서 드러난 진실과 V5 실측 설계 지침)")
     L.append("")
     L.append("1. **소형 신경망(`SmallMLP`)은 기기 분리(LODO)에서 규칙 · 선형 · 얕은 GBDT보다 열세다 (AGENTS.md 4장 확인)**: 기기 수가 20~30종 수준일 때 MLP는 학습 기기에 과적합하여 새 기기에서 무너진다. 반면 정규화된 **`HistGBDT-Shallow`**와 **`LogisticRegression`**이 가장 일관되게 일반화되었다.")
-    L.append("2. **학습 카메라 다양성이 절대적이다**: UNSW 단독 LODO(활성 카메라 3종뿐)에서는 1종을 빼면 학습에 2종만 남아 재현율이 붕괴했으나, 두 데이터셋을 합쳐 7종 카메라로 늘리자 활성 스트림 통합 LODO에서 **`HistGBDT-Shallow` 창 재현율 82.0% / 창 오탐률 4.5% / AUC 0.926, 기기 단위 재현율 100%(7/7)**까지 올라갔다. 따라서 V5 실측 수집 시 최소 **6~8종 이상의 서로 다른 카메라 모델**(연속 스트리밍 + 간헐 스냅샷, 2.4 & 5 GHz)을 확보해야 한다.")
+    L.append(
+        "2. **학습 카메라 다양성이 절대적이다**: UNSW 단독 LODO(활성 카메라 3종뿐)에서는 1종을 빼면 학습에 2종만 남아 재현율이 붕괴했으나, "
+        "두 데이터셋을 합쳐 7종 카메라로 늘리자 활성 스트림 통합 LODO에서 "
+        f"**`{best}` 창 재현율 {pct(comb['window_recall'])} / 창 오탐률 {pct(comb['window_fpr'])} / AUC {comb['roc_auc']:.3f}, "
+        f"기기 단위 재현율 {comb_rec}**까지 올라갔다. "
+        f"다만 표의 같은 줄에서 **기기 단위 오탐률은 {comb_fpr}**이고, 한 데이터셋에서 학습해 다른 데이터셋에서 평가한 "
+        f"**교차 전이에서는 기기 단위 재현율이 {u2d_rec} · {d2u_rec}**였다"
+        f"(기기 단위 오탐률 {pct(u2d['device_fpr'])} · {pct(d2u['device_fpr'])}). "
+        "이 세 값은 함께 읽어야 하며, 모두 공개 이더넷 데이터로 낸 사전 기준선 값이다. "
+        "따라서 V5 실측 수집 시 최소 **6~8종 이상의 서로 다른 카메라 모델**(연속 스트리밍 + 간헐 스냅샷, 2.4 & 5 GHz)을 확보해야 한다."
+    )
     L.append("3. **저트래픽/대기 구간 및 단발 버스트 한계**: `all_active_ge3KB` 구간을 포함하면 대기·하트비트 창 때문에 재현율이 떨어지며, 단발 1~2창만 나타난 IoT 센서(`Withings Scale` `n=1`, `NEST Protect` `n=2`)가 오탐을 낸다 → 실전에서는 **최소 지속 시간(≥2~3창 누적) + 시험장 입실 전 기준선 비교**가 필수다.")
-    L.append("4. **G1(95% / 5%) 달성을 위해 V5 AX210 실측에서 추가할 필수 특징**: 이더넷 L2 길이·비대칭성·FFT만으로도 활성 창 오탐률 4.5%·기기 재현율 100%에 근접했으나, 창 재현율 82% → 95%+를 넘고 모바일 라이브 방송·영상통화를 가르려면 AX210 모니터 모드에서만 얻을 수 있는 **802.11 PHY/MAC 능력 특징(`rateNflag` 1T1R/2T2R, 20/80 MHz, LAA MAC, SoftAP/핫스팟 허브 짝짓기)**을 결합해야 한다.")
+    L.append(
+        "4. **G1(95% / 5%) 달성을 위해 V5 AX210 실측에서 추가할 필수 특징**: 이더넷 L2 길이·비대칭성·FFT만으로 활성 창 통합 LODO에서 "
+        f"창 오탐률 {pct(comb['window_fpr'])}·기기 단위 재현율 {comb_rec}가 나왔으나, "
+        f"기기 단위 오탐률은 {comb_fpr}이고(G1 기준은 5% 이하) "
+        f"교차 전이의 기기 단위 재현율은 {xfer_lo * 100:.1f}~{xfer_hi * 100:.1f}%였다. "
+        f"창 재현율 {comb['window_recall'] * 100:.0f}% → 95%+를 넘고 모바일 라이브 방송·영상통화를 가르려면 AX210 모니터 모드에서만 얻을 수 있는 "
+        "**802.11 PHY/MAC 능력 특징(`rateNflag` 1T1R/2T2R, 20/80 MHz, LAA MAC, SoftAP/핫스팟 허브 짝짓기)**을 결합해야 한다."
+    )
     L.append("")
     L.append("## 4. 다시 돌리는 명령")
     L.append("")
