@@ -1,6 +1,6 @@
 # AGENTS.md (ai)
 
-**작업 전에 [DeteCam/docs의 AGENTS.md](https://github.com/DeteCam/docs/blob/main/AGENTS.md)를 먼저 끝까지 읽는다.** 목표, 요구사항, 시뮬레이션 규칙, 검증 · 조사 규칙은 그 파일이 기준이다.
+**작업 전에 [DeteCam/docs의 AGENTS.md](https://github.com/DeteCam/docs/blob/main/AGENTS.md)를 먼저 끝까지 읽는다.** 목표, 요구사항, 시뮬레이션 규칙, 검증 · 조사 규칙은 그 파일이 기준이다. 처음이면 [docs/에이전트_길잡이.md](https://github.com/DeteCam/docs/blob/main/에이전트_길잡이.md)(읽는 순서, 무엇을 어디서 찾나, 자주 하는 실수, 낱말)와 [docs/지금_설계까지_온_길.md](https://github.com/DeteCam/docs/blob/main/지금_설계까지_온_길.md)(설계가 지금에 이른 까닭)를 먼저 읽는다. 추정기가 왜 반사를 계산에 넣고 여러 자리를 3차원 지도에서 합치는지, 왜 다가가 재기 · 두 편파 추정을 쓰는지, 위치 추정에 학습 모델을 왜 넣지 않았는지가 거기 있다.
 
 이 저장소에만 해당하는 규칙:
 
