@@ -6,8 +6,9 @@ Strictly obeys ai/AGENTS.md:
   4. NEVER stores or prints raw MAC addresses; raw PCAPs remain outside git (e.g. /tmp/detecam_public_data).
   5. Clearly marks results as pre-V2 Ethernet L2-masked proxy (final G1 pass requires real AX210 2.4/5 GHz captures).
 
-Usage:
+Usage (needs numpy, scikit-learn, dpkt):
   python3 evaluation/evaluate_public_lodo_baseline.py --data-root /tmp/detecam_public_data --out evaluation/public_lodo_baseline_results.json
+  python3 evaluation/evaluate_public_lodo_baseline.py --tables-only   # print the saved results as Markdown tables
 """
 import argparse
 import csv
@@ -81,10 +82,11 @@ def extract_windows_from_pcaps(pcap_paths, mac_map, win_sec=30.0, stride_sec=30.
     """
     # Collect compact per-device packet arrays: device_name -> list of (ts, size, is_tx)
     dev_pkts = defaultdict(list)
-    total_parsed = 0
+    # A missing capture must stop the run: skipping it would score a smaller device set without any notice.
+    missing = [p for p in pcap_paths if not os.path.exists(p)]
+    if missing:
+        raise FileNotFoundError("capture file(s) not found: " + ", ".join(missing))
     for ppath in pcap_paths:
-        if not os.path.exists(ppath):
-            continue
         with open(ppath, "rb") as f:
             try:
                 pcap = dpkt.pcap.Reader(f)
@@ -97,7 +99,6 @@ def extract_windows_from_pcaps(pcap_paths, mac_map, win_sec=30.0, stride_sec=30.
                 dst = _mac_str(buf[0:6])
                 src = _mac_str(buf[6:12])
                 plen = len(buf)
-                total_parsed += 1
                 if src in mac_map:
                     dev_pkts[mac_map[src][0]].append((ts, plen, 1))
                 if dst in mac_map:
@@ -163,6 +164,7 @@ def eval_lodo(X, y, devs, max_win_per_dev=250, seed=42):
             te = db == test_dev
             tr = ~te
             if len(set(yb[tr])) < 2:
+                print(f"  skipped fold {test_dev}: the other devices are all of one class", flush=True)
                 continue
             clf = make_candidate_models(seed=seed)[mname]
             clf.fit(Xb[tr], yb[tr])
@@ -173,6 +175,8 @@ def eval_lodo(X, y, devs, max_win_per_dev=250, seed=42):
             y_prob_all.append(prob)
             dev_all.append(db[te])
 
+        if not y_true_all:
+            raise ValueError("no usable fold: at least two cameras or two other devices are needed")
         yt = np.concatenate(y_true_all)
         yp = np.concatenate(y_pred_all)
         ypr = np.concatenate(y_prob_all)
@@ -188,7 +192,7 @@ def eval_lodo(X, y, devs, max_win_per_dev=250, seed=42):
         per_dev = {}
         dev_cam_hits, dev_cam_tot = 0, 0
         dev_neg_fp, dev_neg_tot = 0, 0
-        for d in uniq_devs:
+        for d in sorted(set(da)):  # only devices that were held out (a skipped fold has no predictions)
             m = da == d
             lbl = int(yt[m][0])
             pos_rate = float(np.mean(yp[m] == 1))
@@ -253,12 +257,56 @@ def eval_cross_dataset(X_tr, y_tr, d_tr, X_te, y_te, d_te, max_win_per_dev=250, 
     return out
 
 
+# Per-device rows are kept only for the split and model that the report discusses.
+DETAIL_SPLIT, DETAIL_MODEL = "combined_lodo", "HistGBDT-Shallow"
+
+
+def slim_summary(summary):
+    """Drop per-device rows except for DETAIL_SPLIT / DETAIL_MODEL so the saved file stays small."""
+    return {
+        regime: {
+            split: {
+                model: {k: v for k, v in m.items() if k != "per_device" or (split, model) == (DETAIL_SPLIT, DETAIL_MODEL)}
+                for model, m in models.items()
+            }
+            for split, models in splits.items()
+        }
+        for regime, splits in summary.items()
+    }
+
+
+def print_tables(summary):
+    """Print saved results as Markdown tables (all splits and models, then the per-device rows)."""
+    for regime, splits in summary.items():
+        print(f"\n## {regime}\n")
+        print("| 나눈 방법 | 모델 | 창 재현율 | 창 오탐률 | AUC | 기기 재현율 | 기기 오탐률 |")
+        print("|---|---|---|---|---|---|---|")
+        for split, models in splits.items():
+            for model, m in models.items():
+                print(
+                    f"| {split} | {model} | {m['window_recall']*100:.1f}% | {m['window_fpr']*100:.1f}% | {m['roc_auc']:.3f} "
+                    f"| {m['device_recall']*100:.1f}% | {m['device_fpr']*100:.1f}% |"
+                )
+        print("\n| 카메라인가 | 기기 | 창 수 | 카메라로 본 창 | 평균 확률 |")
+        print("|---|---|---|---|---|")
+        rows = splits[DETAIL_SPLIT][DETAIL_MODEL]["per_device"]
+        for name, d in sorted(rows.items(), key=lambda kv: (-kv[1]["is_camera"], -kv[1]["pred_cam_rate"], kv[0])):
+            print(f"| {'예' if d['is_camera'] else '아니오'} | {name} | {d['n_windows']} | {d['pred_cam_rate']*100:.1f}% | {d['mean_prob']:.3f} |")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-root", default="/tmp/detecam_public_data")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "public_lodo_baseline_results.json"))
+    ap.add_argument("--tables-only", action="store_true", help="print the results saved in --out and exit")
     args = ap.parse_args()
 
+    if args.tables_only:
+        with open(args.out, "r", encoding="utf-8") as f:
+            print_tables(json.load(f))
+        return
+
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)  # fail before the long run, not after it
     unsw_map = load_unsw_device_map(os.path.join(args.data_root, "unsw", "List_Of_Devices.txt"))
     deakin_map = load_deakin_device_map(os.path.join(args.data_root, "deakin", "macAddresses.csv"))
 
@@ -316,9 +364,8 @@ def main():
             deakin_to_unsw=res_d2u,
         )
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2, ensure_ascii=False)
+        json.dump(slim_summary(summary), f, indent=1, ensure_ascii=False)
     print(f"\nSaved LODO results to {args.out}", flush=True)
 
 
