@@ -2,7 +2,7 @@
 Strictly uses ONLY L2 observable metadata (timestamp, frame length, device TX/RX direction) —
 NO IP/TCP/UDP/DNS/payload inspection, NO active stimulus required (compatible with exam halls R3).
 
-Implements models in AGENTS.md section 4 / SPEC-001 order:
+Implements the candidate models in SPEC-001 section 4 order:
   1. Simple rule baseline
   2. Logistic regression (linear)
   3. Shallow gradient-boosted trees
@@ -19,7 +19,7 @@ FEATURE_NAMES = [
     "tx_byte_ratio",
     "asym_byte_ratio",
     "asym_pkt_ratio",
-    "log_dom_bps",
+    "log_dom_bps",  # log1p of bytes (not bits) per second in the dominant direction
     "log_dom_pps",
     "dom_size_mean",
     "dom_size_std",
