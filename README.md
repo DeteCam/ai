@@ -16,6 +16,7 @@
 - 공개된 유선 데이터로 시험해 보니 카메라 7대를 모두 찾았지만, 다른 기기 16대 가운데 2대(12.5%)를 잘못 골랐습니다. 목표는 5% 이하입니다.
 - 다른 데이터로 옮기면 카메라 7대 가운데 3대만 찾았습니다([기준선 결과](evaluation/공개_데이터_기준선_결과.md)).
 - 우리 실제 기기 캡처는 0건입니다.
+- 수신기에서 도는 판별 코드는 만들었습니다. 학습한 모델이 아직 없어 간단한 규칙으로 가리고, 실제 카메라에는 써 보지 않았습니다.
 
 **위치 추정**
 
@@ -31,12 +32,12 @@
 - 현실 조건: 숙박 87.2%와 목욕탕 91.7%는 80%를 넘고, 탈의실 79.2%와 화장실 62.5%는 넘지 못합니다(전체 79.6%).
 - 이 결과는 검증 단계(V1)의 합격이 아닙니다. 방 8개는 머리를 고르는 데도 여러 번 썼고, 새 방에서는 아직 확인하지 않았습니다.
 - 자세한 값은 [놓을 수 있는 자리 결과](https://github.com/DeteCam/receiver/blob/main/simulation/결과_놓을_수_있는_자리.md)에 있습니다.
-- 추정기 코드는 시뮬레이션용으로만 있고, 지금은 [receiver의 simulation](https://github.com/DeteCam/receiver/blob/main/simulation/README.md)에 있습니다. 실측 데이터가 생기면 이 저장소로 옮깁니다.
+- 추정기 코드는 [receiver의 simulation](https://github.com/DeteCam/receiver/blob/main/simulation/README.md)에 있고, 수신기 프로그램도 같은 코드로 계산합니다. 실제로 잰 신호에는 아직 써 보지 않았습니다.
 
 ## 무엇부터 하나
 
 1. **실제 기기 캡처를 모읍니다**(위험 U33 · U34). 판별의 합격은 이 자료로만 정하는데 아직 0건입니다. 방법은 [data/README.md](data/README.md)에 있습니다.
-2. **추정기의 계산 시간을 4B에서 잽니다**(위험 U30). 지금 코드는 PC에서도 큰 방의 한 자리에 5초를 넘습니다. 줄이는 차례는 [알고리즘 설계 4절](docs/알고리즘_설계.md#4-계산-시간)에 있습니다.
+2. **추정기의 계산 시간을 4B에서 잽니다**(위험 U30). 목표는 한 자리에 5초입니다. PC에서는 가장 큰 방도 2.8초에 끝났지만, 수신기에 들어가는 컴퓨터는 더 느립니다. 자세한 내용은 [알고리즘 설계 4절](docs/알고리즘_설계.md#4-계산-시간)에 있습니다.
 3. **화장실 칸막이를 추정기 지도에 넣어 봅니다**(위험 U24). 화장실은 끝까지 재도 위치 목표에 못 미치기 때문입니다.
 
 다음 자리를 고르는 규칙은 정했습니다([SPEC-002 2절](specs/002-map-aware-direction/spec.md#다음-자리를-고르는-규칙s9-시험실-밖)). 전체 순서는 [docs의 할 일](https://github.com/DeteCam/docs/blob/main/할_일.md)에 있습니다.
@@ -63,10 +64,15 @@
 
 **코드**
 
-- `model/l2_traffic_features_and_classifiers.py`: 패킷의 겉모양에서 뽑는 특징 25개와 판별 모델 네 가지. 지금 가장 나은 것은 얕은 경사 부스팅이고, 코드에서는 `HistGBDT-Shallow`라고 부릅니다.
-- `evaluation/evaluate_public_lodo_baseline.py`: 공개 데이터로 모델을 비교하고 결과를 표로 보여 줍니다.
+| 파일 | 하는 일 | 쓰는 곳 |
+|---|---|---|
+| `model/traffic_features.py` | 패킷의 겉모양에서 특징 25개를 뽑습니다 | 수신기, 학습 |
+| `model/camera_judge.py` | 기기 하나가 카메라인지 판정하고 근거를 적습니다 | 수신기 |
+| `model/tree_model.py` | 학습한 모델을 파일로 적고 읽습니다 | 수신기, 학습 |
+| `model/classifiers.py` | 견주는 판별 모델 네 가지. 지금 가장 나은 것은 얕은 경사 부스팅(`HistGBDT-Shallow`)입니다 | 학습 |
+| `evaluation/evaluate_public_lodo_baseline.py` | 공개 데이터로 모델을 비교하고 결과를 표로 보여 줍니다 | 평가 |
 
-실행하려면 numpy, scikit-learn, dpkt가 필요합니다.
+수신기에서 도는 세 파일은 numpy만 있으면 됩니다. 학습과 평가에는 scikit-learn과 dpkt가 더 필요합니다. 고친 뒤에는 `python3 -m unittest discover model/tests`로 시험합니다. 지어낸 트래픽으로 코드가 맞게 도는지만 보는 시험이고, 성능을 재는 것이 아닙니다.
 
 ## 맡지 않는 일
 

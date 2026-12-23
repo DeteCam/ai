@@ -1,0 +1,30 @@
+name: model-tests
+# 판별 코드를 시험한다. 지어낸 트래픽으로 코드가 맞게 도는지만 보고, 성능을 재지는 않는다
+on:
+  pull_request:
+    paths: ['model/**', '.github/workflows/model-tests.yml']
+  push:
+    branches: [main]
+    paths: ['model/**', '.github/workflows/model-tests.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: 수신기에서 도는 파일은 numpy만 쓰는지
+        working-directory: model
+        run: |
+          pip install -q numpy
+          python -c "import camera_judge, tree_model"
+      - name: 시험
+        run: |
+          pip install -q scikit-learn==1.10.0
+          python -m unittest discover -v model/tests
