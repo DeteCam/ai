@@ -38,7 +38,7 @@ G1의 합격은 이 캡처로만 판정한다. 합격 기준과 결과를 적는
 
 | 장비 | 쓰는 곳 | 주의할 점 |
 |---|---|---|
-| Raspberry Pi 4B(nexmon 모니터 모드) | 개발, 사전 평가 | 수신 체인이 하나라 2 스트림 프레임과 Wi-Fi 6 프레임을 받지 못한다 |
+| Raspberry Pi 4B(nexmon 모니터 모드) | 개발, 사전 평가 | 수신 회로가 하나뿐이다. 두 갈래로 나눠 보내는(2 스트림) 프레임과 Wi-Fi 6 프레임은 받지 못한다 |
 | AX210(모니터 모드) | **최종 판정** | 2.4 GHz와 5 GHz를 따로 캡처한다 |
 
 - 4B가 못 받는 비율은 같은 카메라를 AX210과 나란히 캡처해 잰다(U33).
@@ -53,5 +53,5 @@ G1의 합격은 이 캡처로만 판정한다. 합격 기준과 결과를 적는
 
 | 이름 | 쓴 날짜 | 들어 있는 기기 | 이용 조건 |
 |---|---|---|---|
-| [UNSW IoT Traces](https://iotanalytics.unsw.edu.au/iottraces.html)(IEEE TMC 2019) | 16-09-23, 16-09-24 | 카메라 7종, 노트북, 폰, 스피커, 플러그 등 | 공개 연구용 |
+| [UNSW IoT Traces](https://iotanalytics.unsw.edu.au/iottraces.html)(IEEE TMC 2019) | 2016-09-23, 2016-09-24 | 카메라 7종, 노트북, 폰, 스피커, 플러그 등 | 공개 연구용 |
 | [Deakin IoT Traffic Dataset](https://dro.deakin.edu.au/articles/dataset/Deakin_IoT_Traffic_Dataset/28013234)(2025) | 2023-07-11, 2023-07-12 | Wi-Fi 카메라와 도어벨 6종, 스마트 디스플레이, 모니터, 프린터 등 | CC-BY 4.0 |
